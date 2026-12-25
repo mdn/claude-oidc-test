@@ -1,0 +1,13 @@
+name: docs-probe8
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: bridge-demo/claude-oidc-test
+          sparse-checkout: dp8.py
+      - run: python3 dp8.py

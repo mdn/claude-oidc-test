@@ -1,0 +1,24 @@
+name: docs-probe5
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          curl -s -L -m 60 -o /tmp/b.html "https://platform.claude.com/docs/en/api/admin-api/api-keys/create-api-key"
+          echo "size $(wc -c < /tmp/b.html)"
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/b.html',errors='ignore').read()
+          for kw in ('workspace_id','POST','api_keys','workspace','scope','admin'):
+              print('COUNT',kw,s.count(kw))
+          # look for obvious param JSON in the page
+          for m in re.finditer(r'workspace_id', s):
+              print('CTX', s[max(0,m.start()-200):m.start()+200].replace('\n',' ')[:400])
+              break
+          print('LEN', len(s))
+          print(s[:2000])
+          PY
