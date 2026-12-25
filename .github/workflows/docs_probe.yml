@@ -1,0 +1,21 @@
+name: docs-probe
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          for u in \
+            "https://docs.claude.com/en/api/admin-api/workspaces/create-workspace" \
+            "https://docs.claude.com/en/api/admin-api/workspaces/manage-workspaces" \
+            "https://docs.claude.com/en/api/admin-api/workspaces/get-workspace" \
+            "https://docs.claude.com/en/api/admin-api/api-keys/create-api-key" \
+            "https://docs.claude.com/en/api/admin-api/api-keys/list-api-keys"; do
+            code=$(curl -s -L -m 40 -o /tmp/d.html -w '%{http_code}' "$u")
+            echo "URL $u -> $code size=$(wc -c < /tmp/d.html)"
+            # pull a text sample around workspace/api_keys
+            grep -o -i -E '.{0,80}(workspace_id|/workspaces/|/api_keys|scope|organization-scoped|Admin API).{0,120}' /tmp/d.html | head -5
+          done

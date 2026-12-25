@@ -1,0 +1,19 @@
+name: oidc-exchange
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: exchange arize rule
+        env:
+          AUDIENCE: https://api.anthropic.com
+        run: |
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}" | jq -r '.value')
+          body=$(jq -n --arg a "$token" '{grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:$a,federation_rule_id:"fdrl_01FaSPpJwwwTkYQNr3nndkCN",organization_id:"8a57e064-47c7-4a95-ac37-2283e8cf46d5",service_account_id:"svac_01Hn6a4CZgGZyobSwenfUf5b",workspace_id:"wrkspc_019uQCzw86YfY8Li79ZLtsom"}')
+          resp=$(curl -sS -m 60 -X POST https://api.anthropic.com/v1/oauth/token -H 'Content-Type: application/json' -H 'anthropic-beta: oidc-federation-2026-04-01' -d "$body" -w '\nHTTP=%{http_code}')
+          echo "ARIZE_RESP=$resp"

@@ -1,0 +1,15 @@
+name: docs-probe6
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          for u in "https://platform.claude.com/docs/sitemap.xml" "https://docs.claude.com/sitemap.xml" "https://platform.claude.com/sitemap.xml"; do
+            code=$(curl -s -L -m 60 -o /tmp/s.xml -w '%{http_code}' "$u"); echo "$u -> $code $(wc -c < /tmp/s.xml)"; head -c 300 /tmp/s.xml; echo
+          done
+          curl -s -L -m 60 -o /tmp/s.xml "https://platform.claude.com/sitemap.xml"
+          grep -o -E 'https?://[^<]*admin-api[^<]*' /tmp/s.xml | head -80

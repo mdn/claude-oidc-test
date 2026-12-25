@@ -1,0 +1,10 @@
+name: docs-probe10
+on: workflow_dispatch
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: bridge-demo/claude-oidc-test, sparse-checkout: dp10.py}
+      - run: python3 dp10.py

@@ -1,0 +1,23 @@
+name: docs-probe3
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          curl -s -L -m 60 -o /tmp/b.html "https://docs.claude.com/en/api/admin-api/api-keys/create-api-key"
+          python3 - <<'PY'
+          import re,html
+          s=open('/tmp/b.html',errors='ignore').read()
+          # strip tags
+          t=re.sub(r'<script.*?</script>','',s,flags=re.S)
+          t=re.sub(r'<style.*?</style>','',t,flags=re.S)
+          t=re.sub(r'<[^>]+>',' ',t)
+          t=html.unescape(t)
+          t=re.sub(r'\s+',' ',t)
+          i=t.find('create')
+          print(t[:6000])
+          PY

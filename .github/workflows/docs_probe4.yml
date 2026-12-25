@@ -1,0 +1,18 @@
+name: docs-probe4
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          for path in "api/admin-api/api-keys/create-api-key" "api/admin-api/workspaces/manage-workspaces"; do
+            code=$(curl -s -L -m 60 -H 'Accept: text/markdown' -o /tmp/md.txt -w '%{http_code}' "https://docs.claude.com/en/$path")
+            echo "=== $path -> $code size $(wc -c < /tmp/md.txt)"
+            head -c 3000 /tmp/md.txt
+            echo
+            echo "---HEADERS---"
+            curl -s -L -m 30 -H 'Accept: text/markdown' -o /dev/null -D - "https://docs.claude.com/en/$path" | head -20
+          done

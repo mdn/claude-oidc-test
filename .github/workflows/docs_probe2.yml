@@ -1,0 +1,25 @@
+name: docs-probe2
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch
+        run: |
+          curl -s -L -m 60 -o /tmp/a.html "https://docs.claude.com/en/api/admin-api/workspaces/manage-workspaces"
+          curl -s -L -m 60 -o /tmp/b.html "https://docs.claude.com/en/api/admin-api/api-keys/create-api-key"
+          echo "size $(wc -c < /tmp/a.html) $(wc -c < /tmp/b.html)"
+          python3 - <<'PY'
+          import re
+          for f in ('/tmp/a.html','/tmp/b.html'):
+              s=open(f,errors='ignore').read()
+              for m in re.finditer(r'/v1/organizations[^"\\]*', s):
+                  pass
+              routes=sorted(set(re.findall(r'/v1/organizations[^"\\]{0,90}', s)))
+              print('FILE',f,len(routes))
+              for r in routes[:200]: print(r)
+              for kw in ('workspaces/{workspace_id}/api_keys','workspace_id','organization-scoped','Admin API key'):
+                  print('KW',kw, s.count(kw))
+          PY
